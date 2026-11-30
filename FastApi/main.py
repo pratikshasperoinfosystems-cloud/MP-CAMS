@@ -5850,7 +5850,8 @@ async def clear_memory_cache():
 # FUEL ALERTS (GPS: etrackpro) - Level + Drain + Escalation bump + WebSocket + Take action
 # ============================================================
 fuel_logger = logging.getLogger("fuel_alerts")
-fuel_logger.setLevel(logging.INFO)      # root logger WARNING hai, isliye fuel ke liye alag INFO
+# fuel_logger.setLevel(logging.INFO)   
+fuel_logger.setLevel(logging.WARNING)   # root logger WARNING hai, isliye fuel ke liye alag INFO
 
 FUEL_BASE = "http://etrackpro.in/webservice"
 FUEL_PROJECT_ID = 37
@@ -5858,13 +5859,13 @@ FUEL_PROJECT_ID = 37
 FUEL_LEVEL_INTERVAL = 300       # level API: har 5 min
 FUEL_DRAIN_INTERVAL = 960       # drain API: har 16 min
 FUEL_DRAIN_MIN_GAP = 930        # GPS API limit 15 min (+margin), restart ke baad bhi follow hota hai
-FUEL_BUMP_INTERVAL = 30
+FUEL_BUMP_INTERVAL = 60
 FUEL_LEVEL_CHUNK = 100          # level API: ek call me itni vehicles
 FUEL_DRAIN_CHUNK = 1000         # drain API: ek call me itni (reject kare to 200 kar do)
 
 FUEL_TODAY_ONLY = True       # False = overall (abhi), True = sirf aaj ke alerts (insert + WS)
 FUEL_DRAIN_DATE = ""            # "" = aaj ki date. Testing ke liye "16-11-2026" (dd-MM-yyyy)
-FUEL_DEBUG = True               # True = har vehicle ki line log me. Baad me False kar dena
+FUEL_DEBUG = False               # True = har vehicle ki line log me. Baad me False kar dena
 FUEL_WS_REQUIRE_TOKEN = False   # True = /ws/fuel_alerts me ?token= zaroori
 
 FUEL_NOT_LOGGED_IN = "MDT not logged in"
