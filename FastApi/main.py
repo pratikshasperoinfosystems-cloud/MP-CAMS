@@ -5971,9 +5971,9 @@ def fuel_level_rule(p):
     if p <= 10:
         return "FUEL_LEVEL_CRITICAL", "CRITICAL", f"Fuel critically low: {p}%"
     if p <= 25:
-        return "FUEL_LEVEL_LOW", "HIGH", f"Fuel low: {p}%"
+        return "FUEL_LEVEL_LOW", "NORMAL", f"Fuel low: {p}%"
     if p <= 50:
-        return "FUEL_LEVEL_NORMAL", "MEDIUM", f"Fuel below normal: {p}%"
+        return "FUEL_LEVEL_NORMAL", "GOOD", f"Fuel below normal: {p}%"
     return None
 
 
@@ -6690,7 +6690,7 @@ async def fuel_alerts_ws(
         await websocket.close(code=1008)
         return
 
-    user_id = "anonymous"      # token / JWT check hata diya
+    user_id = "anonymous"      
 
     district_list = [d.strip().lower() for d in (district or "").split(",") if d.strip()]
     division_list = [d.strip().lower() for d in (division or "").split(",") if d.strip()]
@@ -7161,11 +7161,10 @@ def fuel_level_label(p):
     if p <= 10:
         return "CRITICAL"
     if p <= 25:
-        return "HIGH"
+        return "NORMAL"
     if p <= 50:
-        return "MEDIUM"
+        return "GOOD"
     return "OK"
-
 
 def fuel_pick_vehicle(items, key):
     """
@@ -7414,7 +7413,7 @@ async def dashboard_alerts_overview_new(
     for e in sev_map.values():
         e["total"] = e["incident_alerts"] + e["denied_alerts"] + e["fuel_alerts"]
 
-    order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+    order = {"CRITICAL": 0, "HIGH": 1, "NORMAL": 1, "MEDIUM": 2, "GOOD": 2, "LOW": 3}
     severity_data = sorted(sev_map.values(), key=lambda x: (order.get(x["severity"], 99), x["severity"]))
 
     return {
