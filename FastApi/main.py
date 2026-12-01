@@ -5971,11 +5971,10 @@ def fuel_level_rule(p):
     if p <= 10:
         return "FUEL_LEVEL_CRITICAL", "CRITICAL", f"Fuel critically low: {p}%"
     if p <= 25:
-        return "FUEL_LEVEL_LOW", "NORMAL", f"Fuel low: {p}%"
+        return "FUEL_LEVEL_NORMAL", "NORMAL", f"Fuel low: {p}%"
     if p <= 50:
-        return "FUEL_LEVEL_NORMAL", "GOOD", f"Fuel below normal: {p}%"
+        return "FUEL_LEVEL_GOOD", "GOOD", f"Fuel below normal: {p}%"
     return None
-
 
 def fuel_mobile_value(m):
     if m is None:
@@ -6583,8 +6582,8 @@ def fuel_parse_types(alert_type):
     for t in (alert_type or "").split(","):
         t = t.strip().upper()
         if t == "FUEL_LEVEL":
-            types += ["FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_LOW", "FUEL_LEVEL_NORMAL"]
-        elif t in ("FUEL_DRAIN", "FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_LOW", "FUEL_LEVEL_NORMAL"):
+            types += ["FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_NORMAL", "FUEL_LEVEL_GOOD"]
+        elif t in ("FUEL_DRAIN", "FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_NORMAL", "FUEL_LEVEL_GOOD"):
             types.append(t)
     return types
 
@@ -6698,8 +6697,7 @@ async def fuel_alerts_ws(
     if alert_type and not type_list:
         await websocket.accept()
         await websocket.send_json({"type": "ERROR", "message": "Invalid alert_type.",
-                                   "valid_values": ["FUEL_LEVEL", "FUEL_DRAIN", "FUEL_LEVEL_CRITICAL",
-                                                    "FUEL_LEVEL_LOW", "FUEL_LEVEL_NORMAL"]})
+                                   "valid_values": ["FUEL_LEVEL", "FUEL_DRAIN", "FUEL_LEVEL_CRITICAL","FUEL_LEVEL_NORMAL", "FUEL_LEVEL_GOOD"]})
         await websocket.close(code=1008)
         return
     role_label = ROLE_NAMES.get(level, "ALL") if level else "ALL"
@@ -6833,8 +6831,8 @@ async def fuel_take_action(level: int, payload: FuelActionRequest):
 ######################################################################################3
 FUEL_LEVEL_LABELS = {
     "FUEL_LEVEL_CRITICAL": "Critical",
-    "FUEL_LEVEL_LOW": "Low",
     "FUEL_LEVEL_NORMAL": "Normal",
+    "FUEL_LEVEL_GOOD": "Good",
 }
 FUEL_ROLE_ORDER = ["dm", "zm", "om", "sh", "coo", "cbo"]
 
@@ -7062,7 +7060,7 @@ async def fuel_history(
             for t in alert_type.split(","):
                 t = t.strip().upper()
                 if t == "FUEL_LEVEL":
-                    types += ["FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_LOW", "FUEL_LEVEL_NORMAL"]
+                    types += ["FUEL_LEVEL_CRITICAL", "FUEL_LEVEL_NORMAL", "FUEL_LEVEL_GOOD"]
                 elif t:
                     types.append(t)
             if types:
@@ -7300,12 +7298,6 @@ async def fuel_ambulance_status(
         return {"status": "error", "message": str(e)}
 ################################################################################################
 
-################################################################################################
-# /api/dashboard_new  (today | month | all)
-#   - Incident (central_alerts), Denied (denial_escalation_master), Fuel (fuel_alerts)
-#   - Teeno ke date filter ek jaise (DB ka CURRENT_DATE), system_type ka filter hata diya
-# Purana dashboard_new function hata ke ye paste karo.
-################################################################################################
 @app.get("/api/dashboard_new")
 async def dashboard_alerts_overview_new(
     range: Optional[str] = Query("today", enum=["today", "month", "all"])
@@ -7398,9 +7390,14 @@ async def dashboard_alerts_overview_new(
     # ---------- severity timeline (teeno ko severity ke hisaab se jod ke) ----------
     sev_map = {}
 
+    # Fuel ki DB severity NORMAL/GOOD ko graph ke purane naam (HIGH/MEDIUM) me ginte hain
+    FUEL_SEV_TO_DASH = {"NORMAL": "HIGH", "GOOD": "MEDIUM"}
+
     def _add(rows, field):
         for r in rows:
             sev = (r["severity"] or "UNKNOWN").upper()
+            if field == "fuel_alerts":
+                sev = FUEL_SEV_TO_DASH.get(sev, sev)
             entry = sev_map.setdefault(
                 sev, {"severity": sev, "total": 0, "incident_alerts": 0, "denied_alerts": 0, "fuel_alerts": 0}
             )
