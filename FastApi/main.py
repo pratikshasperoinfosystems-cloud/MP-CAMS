@@ -80,7 +80,7 @@ logger.info(f"Server time: {formatted_time}")
 # Constants
 # ============================================================
 MAX_CACHE_ENTRIES = 2000
-WS_QUEUE_MAX_SIZE = 1000
+WS_QUEUE_MAX_SIZE = 5000
 
 
 # ============================================================
@@ -5969,11 +5969,11 @@ def fuel_gps_is_today(gps_time_str):
 
 def fuel_level_rule(p):
     if p <= 10:
-        return "FUEL_LEVEL_CRITICAL", "CRITICAL", f"Fuel critically low: {p}%"
+        return "FUEL_LEVEL_CRITICAL", "CRITICAL", f"Fuel critical: {p}%"
     if p <= 25:
-        return "FUEL_LEVEL_NORMAL", "NORMAL", f"Fuel low: {p}%"
+        return "FUEL_LEVEL_NORMAL", "NORMAL", f"Fuel normal: {p}%"
     if p <= 50:
-        return "FUEL_LEVEL_GOOD", "GOOD", f"Fuel below normal: {p}%"
+        return "FUEL_LEVEL_GOOD", "GOOD", f"Fuel good: {p}%"
     return None
 
 def fuel_mobile_value(m):
@@ -6740,6 +6740,13 @@ async def fuel_alerts_ws(
         for t in pending:
             t.cancel()
         await asyncio.gather(*pending, return_exceptions=True)
+        for t in done:
+            try:
+                t.result()
+            except (WebSocketDisconnect, asyncio.CancelledError):
+                pass
+            except Exception as e:
+                fuel_logger.warning(f"fuel_alerts_ws task ended: {e}")
 
     except WebSocketDisconnect:
         pass
